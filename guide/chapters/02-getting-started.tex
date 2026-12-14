@@ -21,13 +21,13 @@
 \begin{lstlisting}[language={}]
 nornRTOS/
   modules/        nornCore, nornNET, nornWIFI    (git submodules)
-  boards/         what each board is and has: esp32, avr (mega2560, uno)
+  boards/         what each board is and has: esp32, esp32s3, pico2w, avr (mega2560, uno)
   examples/       hello, semaphore, basics, timing, bench, net, wifi, wifi_http, shell, store
   tools/          submodules.sh, monitor.py, qemu_run.py, bin2c.py
   Makefile        builds any application from the module sources
 nornCore/
   kernel/         rtos.h (the API), rtos_types.h, rtos_kernel.c, the primitives
-  port/<arch>/    avr, xtensa, host: port.h, context switch, tick, start-up
+  port/<arch>/    avr, xtensa, arm, host: port.h, context switch, tick, start-up
   hal/            uart.h, gpio.h, delay.h, trace.h, testresult.h, board.h per arch
   config/         rtos_config.template.h, every option documented
   applications/   tc01..tc12, the test cases that run on the boards

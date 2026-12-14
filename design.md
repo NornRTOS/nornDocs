@@ -8,9 +8,19 @@ document records how it works and why, so that the choices can be revisited know
 Fixed priority, preemptive, one task per priority. The task id is its priority, 1 to
 `RTOS_CFG_NUM_TASKS`; 0 is the idle task, which is the context that called `rtos_start`.
 The scheduler is a bitmask of ready tasks and a highest-bit lookup: O(1), four to twenty
-cycles depending on the CPU. There is no time slicing, deliberately: two tasks at the same
-priority would need a per priority list and a quantum, and make the scheduling order
-depend on history. A task runs until it blocks or a higher priority task becomes ready.
+cycles depending on the CPU. There is no time slicing by default, deliberately: two tasks
+at the same priority would need a per priority list and a quantum, and make the
+scheduling order depend on history. A task runs until it blocks or a higher priority task
+becomes ready.
+
+The build option `RTOS_CFG_RR_SLOTS` adds that list and that quantum for the applications
+that need them, without touching the model: a priority becomes a *slot*, a ring of member
+tasks that take turns by time slice (or `rtos_yield`), one bit in the mask as before, so
+the pick stays the highest bit and reads the slot's head. The task id separates from the
+priority (members beyond the first get ids above `RTOS_CFG_NUM_TASKS`, up to 253 tasks),
+a turn never ends while the member holds a mutex, so the ceiling protocol's guarantee
+holds within a slot, and members waiting on one object are woken FIFO. Off, which is the
+default, the images are byte for byte the ones without the option (the build checks it).
 
 A task becomes ready in three ways: a timeout (the tick interrupt walks the head of a
 list sorted by wake-up tick, so a tick costs the same whether 2 or 30 tasks sleep), an
@@ -92,16 +102,20 @@ Tickless idle (`RTOS_CFG_TICKLESS`) lets the idle task move the tick timer out t
 deadline and sleep; the missed ticks are counted in one go on wake-up, at the interrupt's
 entry and before its handler runs, so that whatever the interrupt wakes computes its
 timeouts from the current tick (a delay started from a stale count would end at the
-catch-up, up to the whole sleep too early; tc16 shows it). Only the ESP32 port implements
-it; the AVR ports sleep one tick at a time. Tickless saves ticks, not power: the ESP32
-waits at full clock with RAM and peripherals on. No port has a light sleep (clocks
-stopped, RAM kept, execution continues). The ESP32 has a deep sleep (hal/power.h): the
-RTC timer, calibrated against the crystal, wakes the chip after the given time; waking is
-a reset with the cause RTOS_RESET_DEEP_SLEEP and a few variables kept in RTC memory
-(POWER_RTC_DATA), which is the shape a battery powered node has anyway. Deeper sleep on
-the AVR needs a tick source that runs in power-save (Timer2 on a 32 kHz crystal, or an
-external RTC), which the Arduino boards do not have; a Cortex-M port puts its tick on a
-timer that survives its stop mode from the start. The README's "Low power" has the table.
+catch-up, up to the whole sleep too early; tc16 shows it). The ESP32, RP2350 and STM32F4
+ports implement it; the AVR ports sleep one tick at a time. Tickless saves ticks, not power: the
+CPU waits at full clock with RAM and peripherals on. The ESP32, the RP2350 and the
+STM32F401 have a deep sleep (hal/power.h): a timer that runs from a slow oscillator, calibrated against the
+crystal, wakes the chip after the given time; waking is a reset with the cause
+RTOS_RESET_DEEP_SLEEP and a few variables kept in memory the sleep leaves powered
+(POWER_RTC_DATA), which is the shape a battery powered node has anyway. The RP2350 also
+has a light sleep (clocks stopped, RAM kept, execution continues): the crystal and the
+PLLs are stopped and the processor waits on the 32 kHz oscillator until the same timer's
+alarm, then the clocks come back, the time base is moved forward and the missed ticks are
+counted as after a tickless sleep. The STM32F401's light sleep is Stop mode, every core
+clock stopped until its RTC's wake-up timer, followed by the same catch-up. Deeper sleep on the AVR needs a tick source that runs
+in power-save (Timer2 on a 32 kHz crystal, or an external RTC), which the Arduino boards
+do not have. The README's "Low power" has the table.
 
 Run time statistics are taken at every context switch from a free running counter, so the
 per task run times always add up to the elapsed time and `rtos_getCpuLoad` is exact.
@@ -118,7 +132,12 @@ are byte for byte unchanged, which the build checks). The model keeps everything
   on the N cores. The ready mask is still one; the next task to run is the highest bit of
   ready and not running, and the core that must give way is the one running the lowest
   ranked task. The scheduling key is the same, so the order is total and no two tasks tie.
-  No per core queues, no load balancing, no time slicing.
+  No per core queues, no load balancing, no time slicing by default; with
+  `RTOS_CFG_RR_SLOTS` the members of a slot run in parallel on the cores the slot may use
+  (its ring holds the members that are ready and not running, a free core takes the head,
+  a turn that ends, counted by core 0's tick and an IPI, puts the member last). A slot
+  whose members share a ceiling mutex is pinned to one core, where the protocol keeps its
+  guarantees and the members take turns as on one core.
 * **One kernel lock.** A critical section is the core's interrupt mask plus one spinlock,
   taken when the mask goes on and released when it goes off, so "interrupts masked" and
   "lock held" are the same state on every core, also through the interrupt entry (the
@@ -307,11 +326,11 @@ privileged too). What exists instead is detection: the stack pattern and high wa
 margin warning (RTOS_CFG_STACK_WARN), and on the ESP32 the hardware stack guard
 (RTOS_CFG_STACK_GUARD): a data breakpoint on the bottom of the running task's stack,
 armed at every switch, so a store there is RTOS_PANIC_STACK_OVERFLOW at that instruction,
-before the neighbour below is touched. A Cortex-M port gives the same guard with an MPU
+before the neighbour below is touched. The Cortex-M port gives the same guard with an MPU
 region (porting.md). An application that needs isolation between its parts needs a
 kernel of another class; this one does not claim safety or security certification.
 
-Time slicing (see above), killing a task from outside (the source of most use-after-free
+Time slicing unless configured (see above), killing a task from outside (the source of most use-after-free
 bugs in kernels: the victim may hold a mutex, sit in a waiter list or be mid hand-over;
 a task that should stop is told with a notification or an event and calls rtos_exit
 itself, and only the terminated slot is reaped), priority change at run time (the id is

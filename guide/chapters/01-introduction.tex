@@ -63,9 +63,9 @@ cores run two independent kernels joined by a message link instead).
 \toprule
 Module & What it is & Boards \\
 \midrule
-nornCore & the kernel, the ports, a small HAL (UART, GPIO, delay, trace) & UNO, Mega 2560, ESP32, host \\
-nornNET  & Ethernet, ARP, IPv4, ICMP, UDP, TCP, DHCP client, DNS resolver & ESP32, Mega 2560 (SLIP), host \\
-nornWIFI & the ESP32 radio as a station, WPA2 personal, a nornNET device & ESP32 \\
+nornCore & the kernel, the ports, a small HAL (UART, GPIO, delay, trace) & UNO, Mega 2560, ESP32, Pico 2 W, host \\
+nornNET  & Ethernet, ARP, IPv4, ICMP, UDP, TCP, DHCP client, DNS resolver & ESP32, Pico 2 W, Mega 2560 (SLIP), host \\
+nornWIFI & the ESP32 radio and the Pico 2 W's CYW43439 as a station or a soft AP, WPA2 personal, a nornNET device & ESP32, Pico 2 W \\
 nornHTTP & an HTTP/1.1 client over any byte stream, no heap, streamed bodies & any, with a nornNET adapter \\
 nornSHELL & nosh, a command line on any byte transport for looking into a running system & any \\
 nornStore & typed configuration objects saved atomically to two blocks of flash or EEPROM & any \\

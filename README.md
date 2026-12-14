@@ -12,7 +12,7 @@ nornInternal, next to this one. What is for using the system is here.
 
 1. **Build and run an example.** The nornRTOS README: `make APP=hello BOARD=esp32`,
    the application directory (app.mk, rtos_config.h), the boards (boards/esp32,
-   boards/avr).
+   boards/esp32s3, boards/pico2w, boards/avr).
 2. **Configure the kernel.** The nornCore README has the three measured configurations
    to start from (UNO, Mega 2560, ESP32), the primitives and the timing tables;
    config/rtos_config.template.h in nornCore lists every option.
@@ -34,7 +34,9 @@ nornInternal, next to this one. What is for using the system is here.
    store, its format, the `config` command); the nornSHELL and nornStore READMEs for the
    modules themselves.
 8. **A new CPU or board.** [porting.md](porting.md): the port interface, the interrupt
-   model, the context switch, the make fragment, bringing it up.
+   model, the context switch, the make fragment, bringing it up; what a port must have to
+   count as one, and what it may add, is the contract in nornCore's port/CONTRACT.md
+   (porting.md section 0 has the summary).
 9. **Is X there?** [scope.md](scope.md): TLS, BLE, IPv6, a file system, OTA, secure boot,
    low power, the radio binaries: what is here, what is left out on purpose and what is
    coming with its prerequisite.
@@ -48,9 +50,10 @@ nornInternal, next to this one. What is for using the system is here.
 | design.md | How the kernel works and why: the contract an application can rely on |
 | porting.md | Porting nornCore to a new architecture |
 | Doxyfile, Makefile | The API reference, generated from the sources |
-| LICENSE.md | Business Source License 1.1 with Tenforward AB's Additional Use Grant |
+| LICENSE.md | Creative Commons Attribution 4.0 International (CC BY 4.0) |
 
 ## Licence
 
-Business Source License 1.1 with the Additional Use Grant in LICENSE.md, the same as
-the sources.
+The documentation: Creative Commons Attribution 4.0 International (CC BY 4.0),
+LICENSE.md, Tenforward AB. The sources it describes: Apache License 2.0, LICENSE.md in
+each source repository.
